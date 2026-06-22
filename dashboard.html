@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>JSON Parser & Mock DevTools Workspace</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Action Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 18 22 12 16 6"></polyline>
+          <polyline points="8 6 2 12 8 18"></polyline>
+        </svg>
+        <span class="brand-name">JSON Parser & Mock <span class="brand-highlight">DevTools</span></span>
+      </div>
+      
+      <div class="toolbar">
+        <button class="btn secondary-btn" id="load-sample-btn">Load Sample</button>
+        
+        <div class="control-group">
+          <label for="indent-select">Indent</label>
+          <select id="indent-select">
+            <option value="2">2 Spaces</option>
+            <option value="4">4 Spaces</option>
+            <option value="tab">Tab</option>
+          </select>
+        </div>
+
+        <button class="btn secondary-btn" id="history-toggle-btn">
+          History
+          <span class="badge" id="history-badge">0</span>
+        </button>
+
+        <button class="btn primary-btn" id="format-btn">Format JSON</button>
+        <button class="btn secondary-btn" id="minify-btn">Minify</button>
+        <button class="btn danger-btn" id="clear-btn">Clear</button>
+      </div>
+    </header>
+
+    <!-- History Dropdown Sidebar -->
+    <div class="history-sidebar" id="history-sidebar">
+      <div class="sidebar-header">
+        <h4>History logs</h4>
+        <button class="close-btn" id="history-close-btn">&times;</button>
+      </div>
+      <div class="history-list" id="history-list">
+        <!-- populated by JS -->
+      </div>
+      <button class="btn danger-btn" id="clear-history-btn" style="margin: 12px; width: calc(100% - 24px);">Clear All History</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Panel: Text Editor -->
+      <section class="panel editor-panel">
+        <div class="panel-header">
+          <span class="panel-title">Source JSON</span>
+          <span class="panel-details" id="editor-details">Lines: 1 | Size: 0 B</span>
+        </div>
+        <div class="editor-container">
+          <!-- Line Numbers margin -->
+          <div class="line-numbers" id="line-numbers">1</div>
+          <!-- Text Input -->
+          <textarea id="json-input" placeholder="Paste or type raw JSON here..." spellcheck="false"></textarea>
+        </div>
+        <div class="panel-footer error-footer" id="validation-bar">
+          <span class="status-indicator"></span>
+          <span class="status-message" id="validation-message">Ready</span>
+        </div>
+      </section>
+
+      <!-- Right Panel: Viewers & Utilities -->
+      <section class="panel viewer-panel">
+        <div class="panel-header tab-header">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="tree-tab">Tree Viewer</button>
+            <button class="tab-btn" data-tab="raw-tab">Formatted Code</button>
+            <button class="tab-btn" data-tab="mock-tab">Mock Generator</button>
+          </div>
+          <div class="viewer-actions">
+            <button class="icon-btn" id="copy-btn" title="Copy to clipboard">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+            <button class="icon-btn" id="download-btn" title="Download JSON file">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter query bar (hidden on mock tab) -->
+        <div class="filter-bar" id="filter-bar">
+          <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" id="query-input" placeholder="Filter JSON using JSONPath (e.g. $.items[*].name or $[?(@.age > 20)])" disabled>
+          <span class="query-status" id="query-status"></span>
+        </div>
+
+        <!-- Tab Contents -->
+        <div class="tab-contents">
+          <!-- Tree Viewer Tab -->
+          <div class="tab-pane active" id="tree-tab">
+            <div class="tree-controls">
+              <button class="btn-sm" id="expand-all-btn">Expand All</button>
+              <button class="btn-sm" id="collapse-all-btn">Collapse All</button>
+            </div>
+            <div class="tree-container" id="tree-container">
+              <span class="tree-placeholder">Waiting for valid JSON input...</span>
+            </div>
+          </div>
+
+          <!-- Formatted Code Tab -->
+          <div class="tab-pane" id="raw-tab">
+            <pre id="raw-output" class="raw-output">Waiting for valid JSON input...</pre>
+          </div>
+
+          <!-- Mock Generator Tab -->
+          <div class="tab-pane" id="mock-tab">
+            <div class="mock-workspace">
+              <div class="mock-setup">
+                <div class="mock-option-row">
+                  <label for="mock-template-select">Select Schema Template:</label>
+                  <select id="mock-template-select">
+                    <option value="users">User Directory (Name, Email, Job, Active)</option>
+                    <option value="products">Product Catalog (ID, Name, Price, Stock)</option>
+                    <option value="orders">Orders & Sales (OrderNo, Date, Amount, Status)</option>
+                    <option value="custom">Custom Template Schema...</option>
+                  </select>
+                </div>
+
+                <div class="mock-option-row">
+                  <label for="mock-count">Number of Records:</label>
+                  <input type="number" id="mock-count" min="1" max="500" value="10">
+                </div>
+
+                <div class="mock-schema-editor-wrapper">
+                  <label>Define Template Schema JSON:</label>
+                  <textarea id="mock-schema-editor" spellcheck="false">{
+  "id": "index",
+  "name": "name",
+  "email": "email",
+  "salary": "number|15000-80000",
+  "role": "choose|Admin|Editor|Viewer",
+  "createdAt": "date"
+}</textarea>
+                </div>
+
+                <button class="btn primary-btn" id="generate-mock-btn">Generate & Inject Mock Data</button>
+              </div>
+
+              <div class="mock-rules-info">
+                <h5>Supported Mock Rules:</h5>
+                <ul>
+                  <li><code>"id"</code> or <code>"index"</code>: Sequential ID numbers.</li>
+                  <li><code>"name"</code>: Realistic randomized full names.</li>
+                  <li><code>"email"</code>: Mock email address generated from names.</li>
+                  <li><code>"date"</code>: Random ISO date strings.</li>
+                  <li><code>"number|min-max"</code>: Random integer within bounds (e.g. <code>"number|10-50"</code>).</li>
+                  <li><code>"choose|A|B|C"</code>: Picks one value at random from the pipe-separated list.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>
